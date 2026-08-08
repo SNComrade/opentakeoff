@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -41,7 +42,7 @@ jobs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
 
-      - name: Open update pull request
+      - name: Open update pull request and start CI
         if: steps.merge.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -52,6 +53,7 @@ jobs:
             --head "$BRANCH" \
             --title "Sync upstream Kentucky-ai/opentakeoff" \
             --body "Automated upstream synchronization. Review the diff and require normal CI before merging."
+          gh workflow run ci.yml --ref "$BRANCH"
 
       - name: Report no update
         if: steps.merge.outputs.changed != 'true'
