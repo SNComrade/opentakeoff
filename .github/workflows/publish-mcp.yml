@@ -24,6 +24,9 @@ permissions:
 
 jobs:
   publish:
+    # This release workflow belongs to the canonical upstream repository.
+    # Forks keep it for history but must never publish upstream packages.
+    if: github.repository == 'Kentucky-ai/opentakeoff'
     runs-on: ubuntu-latest
     environment: release # OIDC trust boundary for npm trusted publishing — no required reviewer (removed 2026-07-22)
     defaults:

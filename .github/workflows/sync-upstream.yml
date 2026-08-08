@@ -1,0 +1,58 @@
+name: Sync upstream safely
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'SNComrade/opentakeoff'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Merge upstream into an update branch
+        id: merge
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/Kentucky-ai/opentakeoff.git
+          git fetch --prune upstream main
+          branch="automation/upstream-sync-${GITHUB_RUN_ID}"
+          git switch -c "$branch"
+          git merge --no-edit upstream/main
+          if git diff --quiet origin/main HEAD; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git push --set-upstream origin "$branch"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+      - name: Open update pull request
+        if: steps.merge.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.merge.outputs.branch }}
+        run: |
+          gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "Sync upstream Kentucky-ai/opentakeoff" \
+            --body "Automated upstream synchronization. Review the diff and require normal CI before merging."
+
+      - name: Report no update
+        if: steps.merge.outputs.changed != 'true'
+        run: echo "Fork is already synchronized with upstream."
