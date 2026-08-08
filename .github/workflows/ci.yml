@@ -77,7 +77,7 @@ jobs:
   # forgotten publish for a silently impossible one. Auto-publishing needs a
   # PAT, which is a credential decision, not a CI one.
   mcp-version-guard:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -89,6 +89,10 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
+          if [[ -z "${BASE:-}" ]]; then
+            git fetch --no-tags origin main
+            BASE="origin/main"
+          fi
           if git diff --quiet "$BASE" HEAD -- mcp/; then
             echo "mcp/ untouched — nothing to check."
             exit 0
